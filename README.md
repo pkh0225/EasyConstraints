@@ -35,7 +35,7 @@
 let testView = UIView()
 testView.backgroundColor = .red
 testView.ec
-    .addSuperView(self.view)
+    .added(to: self.view)
     .makeConstraints {
         $0.leading = (self.view.leadingAnchor, 0)
         $0.top = (self.view.topAnchor, 0)
@@ -59,7 +59,7 @@ view.ec.reset(.top, .trailing, .width, .height) // set Default Constraint Value
 let v = UIView()
 v.translatesAutoresizingMaskIntoConstraints = false
 v.backgroundColor = .red
-v.addSuperView(self.view)
+v.added(to: self.view)
     .ec.make()
     .top(view4.topAnchor, 10)
     .leading(view4.leftAnchor, 10)

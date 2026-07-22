@@ -58,7 +58,7 @@ class AutoLayoutController: UIViewController {
         let v = UIView()
         v.translatesAutoresizingMaskIntoConstraints = false
         v.backgroundColor = .red
-        v.addSuperView(self.view4)
+        v.added(to: self.view4)
         v.ec.make()
             .top(view4.topAnchor, 0)
             .left(view4.leftAnchor, 10)

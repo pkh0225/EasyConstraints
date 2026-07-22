@@ -111,7 +111,7 @@ class MakeLayoutController: UIViewController {
         let autoSizeView = UIView()
         autoSizeView.translatesAutoresizingMaskIntoConstraints = false
         autoSizeView.backgroundColor = .red
-        autoSizeView.addSuperView(bodyView)
+        autoSizeView.added(to: bodyView)
             .ec.make()
             .leading(bodyView.leadingAnchor, 10)
             .top(bodyView.topAnchor, 10)

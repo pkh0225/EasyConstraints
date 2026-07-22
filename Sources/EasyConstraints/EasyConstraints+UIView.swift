@@ -212,7 +212,7 @@ extension UIView {
     }
 
     @discardableResult
-    public func addSuperView(_ superView: UIView) -> Self {
+    public func added(to superView: UIView) -> Self {
         superView.addSubview(self)
         return self
     }

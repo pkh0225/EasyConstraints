@@ -35,7 +35,7 @@ import UIKit
 ///let v = UIView()
 ///v.translatesAutoresizingMaskIntoConstraints = false
 ///v.backgroundColor = .red
-///v.addSuperView(self.view)
+///v.added(to: self.view)
 ///    .ec.make()
 ///    .top(view4.topAnchor, 10)
 ///    .leading(view4.leftAnchor, 10)
