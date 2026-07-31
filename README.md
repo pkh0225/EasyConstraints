@@ -1,242 +1,207 @@
-# Easy AutoLayout - UIView Extension
+# EasyConstraints
 
-[![SwiftPM compatible](https://img.shields.io/badge/SwiftPM-compatible-brightgreen.svg)](https://swift.org/package-manager/)[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Storyboard / 코드로 잡아 둔 Auto Layout 제약을 `@IBOutlet` 없이 읽고·쓰고·초기화할 수 있는 UIView 확장 라이브러리입니다.
 
-## 🎊 No more @IBOutlets
-🕵🏻‍♂️ With this extension, now you don't have to @IBOulet from your storyboard to get constraints.
+[![SwiftPM compatible](https://img.shields.io/badge/SwiftPM-compatible-brightgreen.svg)](https://swift.org/package-manager/)
+[![Platform](https://img.shields.io/badge/platform-iOS%2012%2B-lightgrey.svg)](Package.swift)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-### Get & Set Constraints - as you wish
+## 특징
 
-> widthConstraint, heightConstraint, topConstraint, leadingConstraint, bottomConstraint,  trailingConstraint, centerXConstraint, centerYConstraint
+- **`view.ec`** 로 제약 constant를 get / set (체이닝 지원)
+- Storyboard에서 처음 설정된 값을 **Default**로 기억하고 `resetValue`로 복원
+- Android `View.GONE` 스타일의 **`gone` / `goneWidth` / `goneHeight`**
+- 코드로 제약을 잡는 **`ec.make()`** 플루언트 API
+- 우선순위 변경 **`ec.priority()`**, Safe Area / 서브뷰 배치 헬퍼
 
-### Get Default Constraints - constraints that you first set in SB
+![Sample](Images/Sample.png)
 
-> widthDefaultConstraint, heightDefaultConstraint, topDefaultConstraint, leadingDefaultConstraint, bottomDefaultConstraint, trailingDefaultConstraint, centerXDefaultConstraint, centerYDefaultConstraint
+예제 앱: [`Example-iOS`](Example-iOS) (`EasyConstraintTest.xcodeproj`)
 
+## 설치
 
+### Swift Package Manager
 
-#### + 🤧😆 view gone functions (Android mimic ver.)
-
-> isGone, isGoneWidth, isGoneHeight
-
-<br>
-
-![SampleTestApp](https://github.com/pkh0225/EasyConstraints/blob/master/Images/Sample.png)
-### ↑↑ please refer test sample project 👾👾
-
-
-<br>
-
-## USE like this
-
+Xcode → **File → Add Package Dependencies…** 에서 저장소 URL을 추가하거나, `Package.swift`에 다음을 넣습니다.
 
 ```swift
-// make constraints
-let testView = UIView()
-testView.backgroundColor = .red
-testView.ec
-    .added(to: self.view)
-    .makeConstraints {
-        $0.leading = (self.view.leadingAnchor, 0)
-        $0.top = (self.view.topAnchor, 0)
-    }
-            
+dependencies: [
+    .package(url: "https://github.com/pkh0225/EasyConstraints.git", from: "1.0.0")
+]
+```
 
-// set get
-view.ea.leading = value // set AutoLayout Constraint value
-view.ea.leading(10).top(10).trailing(10).bottom(10) // set AutoLayout Constraint value
+```swift
+import EasyConstraints
+```
 
-let value = view.ec.leading // get AutoLayout Constraint value
+## 빠른 시작
 
-let defaultValue = view.ec.widthDefault // first set AutoLayout Constraint value
+### 제약 값 읽기 / 쓰기
 
-view.ec.gone = true // Android view gone function
+이미 Storyboard나 코드로 연결된 제약이 있다면 `ec`로 constant만 다루면 됩니다.
 
-view.ec.reset(.top, .trailing, .width, .height) // set Default Constraint Value
+```swift
+// set
+view.ec.leading = 16
+view.ec.leading(10).top(10).trailing(10).bottom(10)
 
+// get
+let leading = view.ec.leading
+let width = view.ec.width
 
-/// make test
-let v = UIView()
-v.translatesAutoresizingMaskIntoConstraints = false
-v.backgroundColor = .red
-v.added(to: self.view)
+// Storyboard에 처음 설정된 값
+let defaultWidth = view.ec.widthDefault
+
+// Default 값으로 되돌리기
+view.ec.resetValue(.top, .trailing, .width, .height)
+```
+
+지원 속성: `left`, `right`, `leading`, `trailing`, `top`, `bottom`, `width`, `height`, `centerX`, `centerY`  
+존재 여부: `isLeading`, `isWidth`, … (`is` + Attribute)
+
+### 코드로 제약 생성 — `ec.make()`
+
+`ec.make()`는 코드에서 Auto Layout 제약을 체이닝으로 생성합니다.  
+호출 시 `translatesAutoresizingMaskIntoConstraints = false`가 자동 적용됩니다.
+
+```swift
+let box = UIView()
+box.backgroundColor = .systemRed
+
+box.added(to: self.view)
     .ec.make()
-    .top(view4.topAnchor, 10)
-    .leading(view4.leftAnchor, 10)
-    .width(50)
+    .top(view.safeTopAnchor, 20)
+    .leading(view.leadingAnchor, 16)
+    .width(80)
+    .height(80)
+```
+
+#### Edge (부모에 붙이기)
+
+```swift
+// leading / trailing / top / bottom 한 번에
+child.ec.make().edge(parent)
+child.ec.make().edge(parent, UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8))
+```
+
+#### 위치 앵커
+
+```swift
+view.ec.make()
+    .leading(other.leadingAnchor, 16)
+    .trailing(other.trailingAnchor, 16)
+    .left(other.leftAnchor)
+    .right(other.rightAnchor)
+    .top(other.bottomAnchor, 12)          // other 아래에 배치
+    .bottom(parent.safeBottomAnchor, 20)
+    .centerX(parent.centerXAnchor)
+    .centerY(parent.centerYAnchor, -40)
+    .firstBaseline(label.firstBaselineAnchor)
+    .lastBaseline(label.lastBaselineAnchor)
+```
+
+#### 크기
+
+```swift
+// 고정 크기
+view.ec.make()
+    .width(100)
     .height(50)
-    
+
+// 다른 뷰 대비 비율
+view.ec.make()
+    .widthAnchor(parent.widthAnchor, multiplier: 0.5)
+    .heightAnchor(other.heightAnchor)
 ```
 
-<br>
-<br>
+#### Relation (`≥` / `≤`)
 
-
-## Core Functions
-
-### 👀 Check view is visible or not 
-```swift
- public var isVisible: Bool {
-        
-        if self.window == nil {
-            return false
-        }
-        
-        var currentView: UIView = self
-        while let superview = currentView.superview {
-            
-            if (superview.bounds).intersects(currentView.frame) == false {
-                return false;
-            }
-            
-            if currentView.isHidden {
-                return false
-            }
-            
-            currentView = superview
-        }
-        
-        return true
-    }
-```
-
-### 👉🏻 get Constraints
+기본값은 `.equal`이며, 세 번째 인자로 relation을 줄 수 있습니다.
 
 ```swift
-    @inline(__always) private func getAttributeConstrains(constraints: Set<NSLayoutConstraint>, layoutAttribute: NSLayoutConstraint.Attribute) -> Array<NSLayoutConstraint> {
-        var constraintsTemp = Array<NSLayoutConstraint>()
-        constraintsTemp.reserveCapacity(100)
-        for constraint in constraints {
+view.ec.make()
+    .width(44, .greaterThanOrEqual)
+    .height(44, .greaterThanOrEqual)
+    .leading(parent.leadingAnchor, 16, .greaterThanOrEqual)
+    .trailing(parent.trailingAnchor, 16, .lessThanOrEqual)
+```
 
-            switch layoutAttribute {
-            case .width, .height:
-                if type(of:constraint) === NSLayoutConstraint.self {
-                    if  constraint.firstItem === self.view && constraint.firstAttribute == layoutAttribute && constraint.secondItem == nil {
-                        if self.view is UIButton || self.view is UILabel || self.view is UIImageView {
-                            constraintsTemp.append(constraint)
-                        }
-                        else {
-                            if self.view is UIButton || self.view is UILabel || self.view is UIImageView {
-                                constraintsTemp.append(constraint)
-                            }
-                            else {
-                                constraintsTemp.append(constraint)
-                            }
-                        }
-                    }
-                    else if  constraint.firstAttribute == layoutAttribute && constraint.secondAttribute == layoutAttribute {
-                        if constraint.firstItem === self.view || constraint.secondItem === self.view {
-                            constraintsTemp.append(constraint)
-                        }
-                    }
-                }
-            case .centerX, .centerY:
-                if constraint.firstAttribute == layoutAttribute  && constraint.secondAttribute == layoutAttribute {
-                    if (constraint.firstItem === self.view && (constraint.secondItem === self.view.superview || constraint.secondItem is UILayoutGuide)) ||
-                        (constraint.secondItem === self.view && (constraint.firstItem === self.view.superview || constraint.firstItem is UILayoutGuide)) {
-                        constraintsTemp.append(constraint)
-                    }
-                    else if constraint.firstItem === self.view || constraint.secondItem === self.view {
-                        constraintsTemp.append(constraint)
-                    }
-                }
-            case .top :
-                if  constraint.firstItem === self.view && constraint.firstAttribute == .top  && constraint.secondAttribute == .bottom {
-                    constraintsTemp.append(constraint)
-                }
-                else if  constraint.secondItem === self.view && constraint.secondAttribute == .top  && constraint.firstAttribute == .bottom {
-                    constraintsTemp.append(constraint)
-                }
-                else if constraint.firstAttribute == .top  && constraint.secondAttribute == .top {
-                    if (constraint.firstItem === self.view && constraint.secondItem === self.view.superview ) ||
-                        (constraint.secondItem === self.view && constraint.firstItem === self.view.superview ) {
-                        constraintsTemp.append(constraint)
-                    }
-                    else {
-                        if (constraint.firstItem === self.view && constraint.secondItem is UILayoutGuide) ||
-                            (constraint.secondItem === self.view &&  constraint.firstItem is UILayoutGuide) {
-                            constraintsTemp.append(constraint)
-                        }
-                        else if constraint.firstItem === self.view || constraint.secondItem === self.view {
-                            constraintsTemp.append(constraint)
-                        }
-                    }
-                }
-            case .bottom :
-                if  constraint.firstItem === self.view && constraint.firstAttribute == .bottom  && constraint.secondAttribute == .top {
-                    constraintsTemp.append(constraint)
-                }
-                else if  constraint.secondItem === self.view && constraint.secondAttribute == .bottom  && constraint.firstAttribute == .top {
-                    constraintsTemp.append(constraint)
-                }
-                else if constraint.firstAttribute == .bottom  && constraint.secondAttribute == .bottom {
-                    if (constraint.firstItem === self.view && constraint.secondItem === self.view.superview ) ||
-                        (constraint.secondItem === self.view && constraint.firstItem === self.view.superview ) {
-                        constraintsTemp.append(constraint)
-                    }
-                    else  {
-                        if (constraint.firstItem === self.view && constraint.secondItem is UILayoutGuide) ||
-                            (constraint.secondItem === self.view &&  constraint.firstItem is UILayoutGuide) {
-                            constraintsTemp.append(constraint)
-                        }
-                        else if constraint.firstItem === self.view || constraint.secondItem === self.view {
-                            constraintsTemp.append(constraint)
-                        }
-                    }
-                }
-            case .leading :
-                if  constraint.firstItem === self.view && constraint.firstAttribute == .leading  && constraint.secondAttribute == .trailing {
-                    constraintsTemp.append(constraint)
-                }
-                else if  constraint.secondItem === self.view && constraint.secondAttribute == .leading  && constraint.firstAttribute == .trailing {
-                    constraintsTemp.append(constraint)
-                }
-                else if constraint.firstAttribute == .leading  && constraint.secondAttribute == .leading {
-                    if (constraint.firstItem === self.view && constraint.secondItem === self.view.superview ) ||
-                        (constraint.secondItem === self.view && constraint.firstItem === self.view.superview ) {
-                        constraintsTemp.append(constraint)
-                    }
-                    else  {
-                        if (constraint.firstItem === self.view && constraint.secondItem is UILayoutGuide) ||
-                            (constraint.secondItem === self.view &&  constraint.firstItem is UILayoutGuide) {
-                            constraintsTemp.append(constraint)
-                        }
-                        else if constraint.firstItem === self.view || constraint.secondItem === self.view {
-                            constraintsTemp.append(constraint)
-                        }
-                    }
-                }
-            case .trailing :
-                if  constraint.firstItem === self.view && constraint.firstAttribute == .trailing  && constraint.secondAttribute == .leading {
-                    constraintsTemp.append(constraint)
-                }
-                else if  constraint.secondItem === self.view && constraint.secondAttribute == .trailing  && constraint.firstAttribute == .leading {
-                    constraintsTemp.append(constraint)
-                }
-                else if constraint.firstAttribute == .trailing  && constraint.secondAttribute == .trailing {
-                    if (constraint.firstItem === self.view && constraint.secondItem === self.view.superview ) ||
-                        (constraint.secondItem === self.view && constraint.firstItem === self.view.superview ) {
-                        constraintsTemp.append(constraint)
-                    }
-                    else {
-                        if (constraint.firstItem === self.view && constraint.secondItem is UILayoutGuide) ||
-                            (constraint.secondItem === self.view &&  constraint.firstItem is UILayoutGuide) {
-                            constraintsTemp.append(constraint)
-                        }
-                        else if constraint.firstItem === self.view || constraint.secondItem === self.view {
-                            constraintsTemp.append(constraint)
-                        }
-                    }
-                }
+#### 지원 API 요약
 
+| 메서드 | 설명 |
+|--------|------|
+| `edge(_:_:)` | 대상 뷰에 inset으로 4면 고정 |
+| `leading` / `trailing` / `left` / `right` | X축 앵커 |
+| `top` / `bottom` | Y축 앵커 |
+| `centerX` / `centerY` | 센터 |
+| `firstBaseline` / `lastBaseline` | 베이스라인 |
+| `width` / `height` | 고정 상수 |
+| `widthAnchor` / `heightAnchor` | 다른 dimension + multiplier |
 
+### Gone (공간까지 제거)
 
-            default :
-                assertionFailure("not supput \(layoutAttribute)")
-            }
-        }
+```swift
+view.ec.gone = true          // 전체 (패딩 + 사이즈)
+view.ec.goneWidth = true     // 너비만
+view.ec.goneHeight = true    // 높이만
 
-        return constraintsTemp
-    }
+view.ec.gone(.widthPadding)  // width + leading + trailing
+view.ec.goneRemove()         // 원래 제약 값으로 복원
+```
+
+`GoneType`: `.leading`, `.trailing`, `.top`, `.bottom`, `.width`, `.height`, `.size`, `.padding`, `.all` 및 조합 프리셋
+
+### Priority
+
+```swift
+view.ec.priority()
+    .width(.defaultHigh)
+    .height(.defaultLow)
+```
+
+### 서브뷰 / Safe Area 헬퍼
+
+```swift
+// 서브뷰를 edgeInsets로 꽉 채우기
+parent.addSubViewAutoLayout(child, edgeInsets: .init(top: 10, left: 10, bottom: 10, right: 10))
+
+// 가로·세로로 여러 뷰 배치 (등분 / 고유 크기)
+parent.addSubViewAutoLayout(
+    subviews: items,
+    addType: .horizontal,   // or .vertical
+    equally: true,
+    edgeInsets: .zero,
+    itemSpacing: 8
+)
+
+// Safe Area 안에 붙이기
+view.addSubViewSafeArea(subView: content)
+
+// 슈퍼뷰에 추가 후 체이닝
+subview.added(to: parent)
+```
+
+Safe Area 앵커 단축: `safeTopAnchor`, `safeLeadingAnchor`, `safeBottomAnchor` 등
+
+## 예제 프로젝트
+
+| 화면 | 설명 |
+|------|------|
+| **Constraints Test** | Storyboard 제약을 `ec`로 실시간 변경 / Default 복원 / Gone |
+| **makeLayout Test** | `addSubViewAutoLayout`, `ec.make()` 등 코드 레이아웃 |
 
 ```
+Example-iOS/EasyConstraintTest.xcodeproj
+```
+
+Xcode에서 열고 시뮬레이터로 실행하면 됩니다. 패키지는 로컬 `EasyConstraints`를 참조합니다.
+
+## 요구 사항
+
+- iOS 12.0+
+- Swift 5.5+
+- UIKit
+
+## 라이선스
+
+[MIT](LICENSE)
