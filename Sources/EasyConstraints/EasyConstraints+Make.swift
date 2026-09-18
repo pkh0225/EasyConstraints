@@ -243,6 +243,13 @@ extension EasyConstraints {
             ec?.applyHeightRatio(multiplier, relation: relation)
             return self
         }
+
+        /// 너비 = 자신의 높이 × multiplier (예: 0.5 → 세로:가로 = 2:1)
+        @discardableResult
+        public func widthRatio(_ multiplier: CGFloat, _ relation: NSLayoutConstraint.Relation = .equal) -> Self {
+            ec?.applyWidthRatio(multiplier, relation: relation)
+            return self
+        }
     }
 
     public func make() -> ECMakeAnchor {

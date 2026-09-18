@@ -11,7 +11,7 @@ import UIKit
 ///
 ///### Get & Set Constraints - as you wish
 ///
-///> widthConstraint, heightConstraint, heightRatio, topConstraint, leadingConstraint, bottomConstraint,  trailingConstraint, centerXConstraint, centerYConstraint
+///> widthConstraint, heightConstraint, widthRatio, heightRatio, topConstraint, leadingConstraint, bottomConstraint,  trailingConstraint, centerXConstraint, centerYConstraint
 ///
 ///### Get Default Constraints - constraints that you first set in SB
 ///
@@ -226,6 +226,31 @@ public class EasyConstraints {
     @discardableResult
     public func heightRatio(_ value: CGFloat, _ relation: NSLayoutConstraint.Relation = .equal) -> EasyConstraints {
         applyHeightRatio(value, relation: relation)
+        return self
+    }
+
+    /// 너비 = 자신의 높이 × multiplier (예: 0.5 → 세로:가로 = 2:1)
+    /// - Note: `multiplier`는 변경 불가라 값이 바뀌면 제약을 교체한다.
+    /// - Note: `0`은 Auto Layout multiplier로 쓸 수 없어 `width = 0`으로 처리한다.
+    public var widthRatio: CGFloat {
+        get {
+            if constraintInfo.widthRatioPreviousWidthConstant != nil {
+                return 0
+            }
+            if let zero = constraintInfo.widthRatioZeroConstraint, zero.isActive {
+                return 0
+            }
+            guard let constraint = getWidthRatioConstraint() else { return 0 }
+            return widthRatioValue(from: constraint)
+        }
+        set {
+            applyWidthRatio(newValue)
+        }
+    }
+
+    @discardableResult
+    public func widthRatio(_ value: CGFloat, _ relation: NSLayoutConstraint.Relation = .equal) -> EasyConstraints {
+        applyWidthRatio(value, relation: relation)
         return self
     }
 
@@ -590,6 +615,118 @@ public class EasyConstraints {
         view.setNeedsLayout()
         return constraint
     }
+
+    /// width↔height 비율 제약을 찾거나(캐시) 반환한다.
+    public func getWidthRatioConstraint() -> NSLayoutConstraint? {
+        if let cached = constraintInfo.widthRatioConstraint, cached.isActive {
+            return cached
+        }
+
+        guard let view = self.view else { return nil }
+
+        let matches: (NSLayoutConstraint) -> Bool = { constraint in
+            guard constraint.isActive else { return false }
+            guard type(of: constraint) === NSLayoutConstraint.self else { return false }
+            guard constraint.firstItem === view, constraint.secondItem === view else { return false }
+            let first = constraint.firstAttribute
+            let second = constraint.secondAttribute
+            return (first == .width && second == .height)
+                || (first == .height && second == .width)
+        }
+
+        let found = view.constraints.first(where: matches)
+            ?? view.superview?.constraints.first(where: matches)
+
+        constraintInfo.widthRatioConstraint = found
+        return found
+    }
+
+    /// 제약을 `width / height` 비율 값으로 환산한다.
+    /// - `width = height × m` → `m`
+    /// - `height = width × m` → `1 / m`
+    public func widthRatioValue(from constraint: NSLayoutConstraint) -> CGFloat {
+        if constraint.firstAttribute == .width, constraint.secondAttribute == .height {
+            return constraint.multiplier
+        }
+        if constraint.firstAttribute == .height, constraint.secondAttribute == .width {
+            guard constraint.multiplier != 0 else { return 0 }
+            return 1 / constraint.multiplier
+        }
+        return constraint.multiplier
+    }
+
+    /// 너비 = 자신의 높이 × multiplier. 기존 비율 제약이 있으면 비활성화 후 교체한다.
+    /// `multiplier <= 0`이면 비율 제약을 끄고, 기존 width 제약이 있으면 그 constant를 0으로 둔다.
+    /// 기존 width가 없을 때만 `width = 0` 제약을 새로 만든다.
+    @discardableResult
+    public func applyWidthRatio(_ multiplier: CGFloat, relation: NSLayoutConstraint.Relation = .equal) -> NSLayoutConstraint? {
+        guard let view = self.view else { return nil }
+
+        if multiplier <= 0 {
+            getWidthRatioConstraint()?.isActive = false
+
+            if let widthConstraint = getLayoutConstraint(.width, errorCheck: false),
+               widthConstraint.secondItem == nil {
+                if constraintInfo.widthRatioPreviousWidthConstant == nil {
+                    constraintInfo.widthRatioPreviousWidthConstant = widthConstraint.constant
+                }
+                widthConstraint.constant = 0
+                widthConstraint.isActive = true
+                constraintInfo.widthRatioZeroConstraint?.isActive = false
+                view.setNeedsLayout()
+                return widthConstraint
+            }
+
+            if let zero = constraintInfo.widthRatioZeroConstraint {
+                zero.constant = 0
+                zero.isActive = true
+                view.setNeedsLayout()
+                return zero
+            }
+
+            let zero = view.widthAnchor.constraint(equalToConstant: 0)
+            zero.isActive = true
+            constraintInfo.widthRatioZeroConstraint = zero
+            view.setNeedsLayout()
+            return zero
+        }
+
+        constraintInfo.widthRatioZeroConstraint?.isActive = false
+
+        if let previous = constraintInfo.widthRatioPreviousWidthConstant {
+            if let widthConstraint = getLayoutConstraint(.width, errorCheck: false),
+               widthConstraint.secondItem == nil {
+                widthConstraint.constant = previous
+                widthConstraint.isActive = false
+            }
+            constraintInfo.widthRatioPreviousWidthConstant = nil
+        }
+
+        if let existing = getWidthRatioConstraint(),
+           existing.relation == relation,
+           existing.isActive,
+           abs(widthRatioValue(from: existing) - multiplier) < 0.000_1 {
+            return existing
+        }
+
+        getWidthRatioConstraint()?.isActive = false
+
+        let constraint: NSLayoutConstraint
+        switch relation {
+        case .equal:
+            constraint = view.widthAnchor.constraint(equalTo: view.heightAnchor, multiplier: multiplier)
+        case .greaterThanOrEqual:
+            constraint = view.widthAnchor.constraint(greaterThanOrEqualTo: view.heightAnchor, multiplier: multiplier)
+        case .lessThanOrEqual:
+            constraint = view.widthAnchor.constraint(lessThanOrEqualTo: view.heightAnchor, multiplier: multiplier)
+        @unknown default:
+            return nil
+        }
+        constraint.isActive = true
+        constraintInfo.widthRatioConstraint = constraint
+        view.setNeedsLayout()
+        return constraint
+    }
 }
 
 // MARK: - Check
@@ -697,6 +834,13 @@ private class ECConstraintInfo {
     var heightRatioZeroConstraint: NSLayoutConstraint?
     /// heightRatio == 0 처리 시 기존 height 제약의 constant를 잠시 저장
     var heightRatioPreviousHeightConstant: CGFloat?
+
+    /// width = height × m (또는 height = width × m)
+    var widthRatioConstraint: NSLayoutConstraint?
+    /// widthRatio == 0 이고 기존 width 제약이 없을 때만 사용
+    var widthRatioZeroConstraint: NSLayoutConstraint?
+    /// widthRatio == 0 처리 시 기존 width 제약의 constant를 잠시 저장
+    var widthRatioPreviousWidthConstant: CGFloat?
 
     private var centerXConstraint: NSLayoutConstraint?
     private var centerYConstraint: NSLayoutConstraint?

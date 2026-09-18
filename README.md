@@ -113,9 +113,15 @@ view.ec.make()
     .width(100)
     .heightRatio(1.5)   // 100 × 150 비율 → 150 / 100
 
+// 자신의 높이 대비 너비 비율 (width = height × multiplier)
+view.ec.make()
+    .height(150)
+    .widthRatio(100.0 / 150.0)
+
 // 비율 변경 / 접기 (multiplier는 변경 불가라 제약 교체)
 view.ec.heightRatio = 0.8
 view.ec.heightRatio = 0   // 높이 0
+view.ec.widthRatio = 0    // 너비 0
 
 // 다른 뷰 대비 비율
 view.ec.make()
@@ -146,6 +152,7 @@ view.ec.make()
 | `firstBaseline` / `lastBaseline` | 베이스라인 |
 | `width` / `height` | 고정 상수 |
 | `heightRatio` | 자신의 너비 대비 높이 비율 (`height = width × m`) |
+| `widthRatio` | 자신의 높이 대비 너비 비율 (`width = height × m`) |
 | `widthAnchor` / `heightAnchor` | 다른 dimension + multiplier |
 
 ### Gone (공간까지 제거)
