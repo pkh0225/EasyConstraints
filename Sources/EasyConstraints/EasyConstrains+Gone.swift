@@ -143,7 +143,7 @@ extension EasyConstraints {
                     c.constant = 0
                 }
                 else {
-                    let constraint: NSLayoutConstraint = NSLayoutConstraint(
+                    let constraint = NSLayoutConstraint(
                         item: view,
                         attribute: .width,
                         relatedBy: .equal,
@@ -178,7 +178,7 @@ extension EasyConstraints {
                     c.constant = 0
                 }
                 else {
-                    let constraint: NSLayoutConstraint = NSLayoutConstraint(
+                    let constraint = NSLayoutConstraint(
                         item: view,
                         attribute: .height,
                         relatedBy: .equal,

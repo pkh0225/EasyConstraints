@@ -35,6 +35,70 @@ extension UIView {
         }
     }
 
+    /// self와 targetView를 잇는 leading 제약을 찾아 비활성화한 뒤,
+    /// window control cornerAdaptation margins guide의 leading에 다시 연결한다.
+    /// 기존 leading constant(예: 16)는 유지한다. iOS 26 미만에서는 no-op이다.
+    /// - Note: 제약은 제거보다 `isActive = false`가 안전하다.
+    ///   스토리보드 IBOutlet 참조가 남고, Auto Layout 표준 방식이다.
+    public func setWindowControlGuide(_ targetView: UIView) {
+        guard #available(iOS 26.0, *) else { return }
+
+        let isSelfSide: (AnyObject?) -> Bool = { item in
+            if item === self { return true }
+            if let guide = item as? UILayoutGuide, guide.owningView === self { return true }
+            return false
+        }
+
+        let isTargetLeadingConstraint: (NSLayoutConstraint) -> Bool = { constraint in
+            let firstIsTargetLeading = constraint.firstItem === targetView
+                && (constraint.firstAttribute == .leading || constraint.firstAttribute == .left)
+                && isSelfSide(constraint.secondItem)
+            let secondIsTargetLeading = constraint.secondItem === targetView
+                && (constraint.secondAttribute == .leading || constraint.secondAttribute == .left)
+                && isSelfSide(constraint.firstItem)
+            return firstIsTargetLeading || secondIsTargetLeading
+        }
+
+        let leadingConstraints = constraints.filter(isTargetLeadingConstraint)
+        // target.leading = other.leading + constant 형태를 기준으로 constant 보존
+        let preservedConstant: CGFloat = {
+            guard let constraint = leadingConstraints.first else { return 0 }
+            if constraint.firstItem === targetView {
+                return constraint.constant
+            }
+            return -constraint.constant
+        }()
+
+        leadingConstraints.forEach { $0.isActive = false }
+
+        let contentGuide = layoutGuide(for: .safeArea(cornerAdaptation: .horizontal))
+        targetView.leadingAnchor.constraint(
+            equalTo: contentGuide.leadingAnchor,
+            constant: preservedConstant
+        ).isActive = true
+    }
+
+    /// 윈도우 컨트롤을 피하도록 subview를 추가한다.
+    /// - rectEdge에 left/right가 있으면 `.horizontal` (옆으로 밀림)
+    /// - top/bottom만 있으면 `.vertical` (아래로 밀림)
+    @available(iOS 26.0, *)
+    public func addSubWindowControlGuide(_ subview: UIView, rectEdge: UIRectEdge = .left, edgeInsets: UIEdgeInsets = .zero) {
+        self.addSubview(subview)
+        subview.translatesAutoresizingMaskIntoConstraints = false
+
+        let usesHorizontal = rectEdge.contains(.left) || rectEdge.contains(.right)
+        let contentGuide = self.layoutGuide(
+            for: .safeArea(cornerAdaptation: usesHorizontal ? .horizontal : .vertical)
+        )
+
+        NSLayoutConstraint.activate([
+            subview.topAnchor.constraint(equalTo: rectEdge.contains(.top) ? contentGuide.topAnchor : self.topAnchor, constant: edgeInsets.top),
+            subview.leadingAnchor.constraint(equalTo: rectEdge.contains(.left) ? contentGuide.leadingAnchor : self.leadingAnchor, constant: edgeInsets.left),
+            subview.bottomAnchor.constraint(equalTo: rectEdge.contains(.bottom) ? contentGuide.bottomAnchor : self.bottomAnchor, constant: -edgeInsets.bottom),
+            subview.trailingAnchor.constraint(equalTo: rectEdge.contains(.right) ? contentGuide.trailingAnchor : self.trailingAnchor, constant: -edgeInsets.right)
+        ])
+    }
+
     @discardableResult
     public func addSubViewAutoLayout(_ subview: UIView, edgeInsets: UIEdgeInsets = .zero) -> Self {
         self.addSubview(subview)
@@ -56,6 +120,13 @@ extension UIView {
     private func setSubViewAutoLayout(_ subview: UIView, edgeInsets: UIEdgeInsets) -> Self {
         subview.translatesAutoresizingMaskIntoConstraints = false
 
+        // 제약이 확정할 프레임을 미리 반영한다.
+        // 레이아웃 패스 전에 subview가 self.width를 읽어도 xib 기본값이 아닌 실제 크기를 보게 된다.
+        let targetFrame = self.bounds.inset(by: edgeInsets)
+        if !targetFrame.isEmpty {
+            subview.frame = targetFrame
+        }
+        
         let views: Dictionary = ["subview": subview]
         let edgeInsetsDic: Dictionary = [
             "top": (edgeInsets.top),

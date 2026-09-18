@@ -18,6 +18,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		018C1EAE8BD641B1866AC08D /* swiftlint_korean.awk */ = {isa = PBXFileReference; lastKnownFileType = text; path = swiftlint_korean.awk; sourceTree = "<group>"; };
 		20BA6A932CD875FE00F0A4B2 /* MakeLayoutController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakeLayoutController.swift; sourceTree = "<group>"; };
 		20FA2EFF290F5FC70043A245 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
 		520F389321229A890081B956 /* EasyConstraintTest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EasyConstraintTest.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -27,6 +28,8 @@
 		520F38A021229A8A0081B956 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		520F38A221229A8A0081B956 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		520F38EE21229FDA0081B956 /* AutoLayoutController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoLayoutController.swift; sourceTree = "<group>"; };
+		5DDB3EEF31414FEDBF25C889 /* .swiftlint.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; name = .swiftlint.yml; path = ../.swiftlint.yml; sourceTree = "<group>"; };
+		B901D12AB3444C3388C36276 /* SwiftLint.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = SwiftLint.sh; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -41,9 +44,21 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		1DF2282B663A4B93AA24E3F9 /* lint */ = {
+			isa = PBXGroup;
+			children = (
+				B901D12AB3444C3388C36276 /* SwiftLint.sh */,
+				018C1EAE8BD641B1866AC08D /* swiftlint_korean.awk */,
+			);
+			name = lint;
+			path = ../Script/lint;
+			sourceTree = "<group>";
+		};
 		520F388A21229A890081B956 = {
 			isa = PBXGroup;
 			children = (
+				5DDB3EEF31414FEDBF25C889 /* .swiftlint.yml */,
+				F6A77ECB4A444F31873FBE31 /* Script */,
 				520F389521229A890081B956 /* Test */,
 				520F389421229A890081B956 /* Products */,
 			);
@@ -72,6 +87,14 @@
 			path = Test;
 			sourceTree = "<group>";
 		};
+		F6A77ECB4A444F31873FBE31 /* Script */ = {
+			isa = PBXGroup;
+			children = (
+				1DF2282B663A4B93AA24E3F9 /* lint */,
+			);
+			name = Script;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -82,6 +105,7 @@
 				520F388F21229A890081B956 /* Sources */,
 				520F389021229A890081B956 /* Frameworks */,
 				520F389121229A890081B956 /* Resources */,
+				2DE1F77E1FCA495D951540D7 /* Run Script : Swiftlint */,
 			);
 			buildRules = (
 			);
@@ -141,6 +165,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		2DE1F77E1FCA495D951540D7 /* Run Script : Swiftlint */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Run Script : Swiftlint";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# SwiftLint + 한글 워닝\n/bin/sh \"${SRCROOT}/../Script/lint/SwiftLint.sh\" \"${SRCROOT}/..\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		520F388F21229A890081B956 /* Sources */ = {
@@ -299,6 +345,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = LW3F5LSN8X;
 				INFOPLIST_FILE = Test/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -317,6 +364,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = LW3F5LSN8X;
 				INFOPLIST_FILE = Test/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
