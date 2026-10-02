@@ -6,44 +6,46 @@
 
 import UIKit
 
-///## 🎊 No more @IBOutlets
-///🕵🏻‍♂️ With this extension, now you don't have to @IBOulet from your storyboard to get constraints.
-///
-///### Get & Set Constraints - as you wish
-///
-///> widthConstraint, heightConstraint, widthRatio, heightRatio, topConstraint, leadingConstraint, bottomConstraint,  trailingConstraint, centerXConstraint, centerYConstraint
-///
-///### Get Default Constraints - constraints that you first set in SB
-///
-///> widthDefaultConstraint, heightDefaultConstraint, topDefaultConstraint, leadingDefaultConstraint, bottomDefaultConstraint, trailingDefaultConstraint, centerXDefaultConstraint, centerYDefaultConstraint
-///
-///## USE like this
-///
-///```swift
-///view.ea.leading = value // set AutoLayout Constraint value
-///view.ea.leading(10).top(10).trailing(10).bottom(10) // set AutoLayout Constraint value
-///
-///let value = view.ec.leading // get AutoLayout Constraint value
-///
-///let defaultValue = view.ec.widthDefault // first set AutoLayout Constraint value
-///
-///view.ec.gone = true // Android view gone function
-///
-///view.ec.reset(.top, .trailing, .width, .height) // set Default Constraint Value
-///
-/// make test
-///let v = UIView()
-///v.translatesAutoresizingMaskIntoConstraints = false
-///v.backgroundColor = .red
-///v.added(to: self.view)
-///    .ec.make()
-///    .top(view4.topAnchor, 10)
-///    .leading(view4.leftAnchor, 10)
-///    .width(50)
-///    .height(50)
-///
-///
-///```
+/*
+## 🎊 No more @IBOutlets
+🕵🏻‍♂️ With this extension, now you don't have to @IBOulet from your storyboard to get constraints.
+
+### Get & Set Constraints - as you wish
+
+> widthConstraint, heightConstraint, widthRatio, heightRatio, topConstraint, leadingConstraint, bottomConstraint,  trailingConstraint, centerXConstraint, centerYConstraint
+
+### Get Default Constraints - constraints that you first set in SB
+
+> widthDefaultConstraint, heightDefaultConstraint, topDefaultConstraint, leadingDefaultConstraint, bottomDefaultConstraint, trailingDefaultConstraint, centerXDefaultConstraint, centerYDefaultConstraint
+
+## USE like this
+
+```swift
+view.ea.leading = value // set AutoLayout Constraint value
+view.ea.leading(10).top(10).trailing(10).bottom(10) // set AutoLayout Constraint value
+
+let value = view.ec.leading // get AutoLayout Constraint value
+
+let defaultValue = view.ec.widthDefault // first set AutoLayout Constraint value
+
+view.ec.gone = true // Android view gone function
+
+view.ec.reset(.top, .trailing, .width, .height) // set Default Constraint Value
+
+ make test
+let v = UIView()
+v.translatesAutoresizingMaskIntoConstraints = false
+v.backgroundColor = .red
+v.added(to: self.view)
+    .ec.make()
+    .top(view4.topAnchor, 10)
+    .leading(view4.leftAnchor, 10)
+    .width(50)
+    .height(50)
+
+
+```
+*/
 @MainActor
 public class EasyConstraints {
     private lazy var constraintInfo: ECConstraintInfo = { return ECConstraintInfo(easyConstraints: self) }()
@@ -296,7 +298,7 @@ public class EasyConstraints {
         return self
     }
 
-    //MARK: - main function
+    // MARK: - main function
     private func setConstraint(_ layoutAttribute: NSLayoutConstraint.Attribute, _ value: CGFloat) {
         guard let view = self.view else { return }
         guard self.getLayoutConstraint(layoutAttribute)?.constant != value else { return }
@@ -396,25 +398,25 @@ public class EasyConstraints {
                         constraintsTemp.append(constraint)
                     }
                 }
-            case .top :
+            case .top:
                 subFuc(constraint: constraint, f: .top, s: .bottom)
-            case .bottom :
+            case .bottom:
                 subFuc(constraint: constraint, f: .bottom, s: .top)
-            case .leading, .left :
+            case .leading, .left:
                 if layoutAttribute == .leading {
                     subFuc(constraint: constraint, f: .leading, s: .trailing)
                 }
                 else {
                     subFuc(constraint: constraint, f: .left, s: .right)
                 }
-            case .trailing, .right :
+            case .trailing, .right:
                 if layoutAttribute == .trailing {
                     subFuc(constraint: constraint, f: .trailing, s: .leading)
                 }
                 else {
                     subFuc(constraint: constraint, f: .right, s: .left)
                 }
-            default :
+            default:
                 assertionFailure("not supput \(layoutAttribute)")
             }
         }
@@ -434,14 +436,14 @@ public class EasyConstraints {
             constraints = self.getContraints(view)
             resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
 
-            if resultConstraints.count == 0 {
+            if resultConstraints.isEmpty {
                 if let view = view.superview {
                     constraints = self.getContraints(view)
                     resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
                 }
             }
 
-            if resultConstraints.count == 0 {
+            if resultConstraints.isEmpty {
                 constraints = self.getContraints(view.topParentViewView, checkSub: true)
                 resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
             }
@@ -452,12 +454,12 @@ public class EasyConstraints {
                 resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
             }
 
-            if resultConstraints.count == 0 {
+            if resultConstraints.isEmpty {
                 constraints = self.getContraints(view)
                 resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
             }
 
-            if resultConstraints.count == 0 {
+            if resultConstraints.isEmpty {
                 constraints = self.getContraints(view.topParentViewView, checkSub: true)
                 resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
             }
@@ -475,11 +477,11 @@ public class EasyConstraints {
 
         let constraintsTemp: [NSLayoutConstraint] = getLayoutAllConstraints(layoutAttribute)
 
-        if constraintsTemp.count == 0 {
+        if constraintsTemp.isEmpty {
             if errorCheck {
                 assertionFailure("""
 
-                                    🔗 ------------------------------------------------ 
+                                    🔗 ------------------------------------------------
                                     \(view.constraints)
                                     AutoLayout Not Make layoutAttribute : \(layoutAttribute.string) \nView: \(self)
                                     🔗 ------------------------------------------------
@@ -494,7 +496,7 @@ public class EasyConstraints {
         })
 
         let result: NSLayoutConstraint? = constraintsSort.first
-        if let result = result {
+        if let result {
             constraintInfo.setConstraint(layoutAttribute, value: result)
             constraintInfo.setDefaultValue(layoutAttribute, value: result.constant)
         }
@@ -549,7 +551,7 @@ public class EasyConstraints {
     public func applyHeightRatio(_ multiplier: CGFloat, relation: NSLayoutConstraint.Relation = .equal) -> NSLayoutConstraint? {
         guard let view = self.view else { return nil }
 
-        if multiplier <= 0 {
+        if !multiplier.isFinite || multiplier <= 0 {
             getHeightRatioConstraint()?.isActive = false
 
             if let heightConstraint = getLayoutConstraint(.height, errorCheck: false),
@@ -662,7 +664,7 @@ public class EasyConstraints {
     public func applyWidthRatio(_ multiplier: CGFloat, relation: NSLayoutConstraint.Relation = .equal) -> NSLayoutConstraint? {
         guard let view = self.view else { return nil }
 
-        if multiplier <= 0 {
+        if !multiplier.isFinite || multiplier <= 0 {
             getWidthRatioConstraint()?.isActive = false
 
             if let widthConstraint = getLayoutConstraint(.width, errorCheck: false),
@@ -871,7 +873,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isLeftConstraint = true
                     return true
                 }
@@ -885,7 +887,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isRightConstraint = true
                     return true
                 }
@@ -899,7 +901,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isTopConstraint = true
                     return true
                 }
@@ -913,7 +915,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isBottomConstraint = true
                     return true
                 }
@@ -927,7 +929,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isLeadingConstraint = true
                     return true
                 }
@@ -941,7 +943,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isTrailingConstraint = true
                     return true
                 }
@@ -955,7 +957,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isWidthConstraint = true
                     return true
                 }
@@ -969,7 +971,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isHeightConstraint = true
                     return true
                 }
@@ -983,7 +985,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isCenterXConstraint = true
                     return true
                 }
@@ -997,7 +999,7 @@ private class ECConstraintInfo {
                 return value
             }
             else {
-                if let _ = easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) {
+                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
                     isCenterYConstraint = true
                     return true
                 }
@@ -1006,7 +1008,7 @@ private class ECConstraintInfo {
                     return false
                 }
             }
-        @unknown default:
+        default:
             return false
         }
     }
@@ -1014,7 +1016,7 @@ private class ECConstraintInfo {
     func getConstraint(_ attribute: NSLayoutConstraint.Attribute) -> NSLayoutConstraint? {
         switch attribute {
         case .left: return leftConstraint
-        case .right:return rightConstraint
+        case .right: return rightConstraint
         case .top: return topConstraint
         case .bottom: return bottomConstraint
         case .leading: return leadingConstraint

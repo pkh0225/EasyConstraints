@@ -117,7 +117,7 @@ extension EasyConstraints {
     ///
     ///  padding: GoneType = [.leading, .trailing, .top, .bottom]
     ///  all: GoneType = [.leading, .trailing, .top, .bottom, .width, .height]
-    ///```
+    /// ```
     ///
     /// - Parameter type: GoneType
     public func gone(_ type: GoneType = .all) {
@@ -242,7 +242,6 @@ extension EasyConstraints {
                 else {
                     width = widthDefault
                 }
-
             }
         }
         if type.contains(.height) {
@@ -306,4 +305,3 @@ extension EasyConstraints {
         view.setNeedsLayout()
     }
 }
-

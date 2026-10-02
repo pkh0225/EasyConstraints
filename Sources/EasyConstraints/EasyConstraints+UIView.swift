@@ -8,7 +8,7 @@
 import UIKit
 
 extension UIView {
-    public enum VIEW_ADD_TYPE  {
+    public enum VIEW_ADD_TYPE {
         case horizontal
         case vertical
     }
@@ -171,12 +171,12 @@ extension UIView {
             NSLayoutConstraint.activate([
                 subviews[0].topAnchor.constraint(equalTo: self.topAnchor, constant: edgeInsets.top),
                 subviews[0].leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: edgeInsets.left),
-                subviews[0].bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -edgeInsets.bottom),
+                subviews[0].bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -edgeInsets.bottom)
             ])
 
             for i in 1..<subviews.count {
                 NSLayoutConstraint.activate([
-                    subviews[i].leadingAnchor.constraint(equalTo: subviews[i-1].trailingAnchor, constant: itemSpacing),
+                    subviews[i].leadingAnchor.constraint(equalTo: subviews[i - 1].trailingAnchor, constant: itemSpacing),
                     subviews[i].topAnchor.constraint(equalTo: self.topAnchor, constant: edgeInsets.top),
                     subviews[i].bottomAnchor.constraint(equalTo: self.bottomAnchor, constant: -edgeInsets.bottom)
                 ])
@@ -197,12 +197,12 @@ extension UIView {
             NSLayoutConstraint.activate([
                 subviews[0].topAnchor.constraint(equalTo: self.topAnchor, constant: edgeInsets.top),
                 subviews[0].leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: edgeInsets.left),
-                subviews[0].trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -edgeInsets.right),
+                subviews[0].trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -edgeInsets.right)
             ])
 
             for i in 1..<subviews.count {
                 NSLayoutConstraint.activate([
-                    subviews[i].topAnchor.constraint(equalTo: subviews[i-1].bottomAnchor, constant: itemSpacing),
+                    subviews[i].topAnchor.constraint(equalTo: subviews[i - 1].bottomAnchor, constant: itemSpacing),
                     subviews[i].leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: edgeInsets.left),
                     subviews[i].trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -edgeInsets.right)
                 ])
@@ -276,7 +276,7 @@ extension UIView {
 
 extension UIView {
     public var topParentViewView: UIView {
-        guard let superview: UIView = superview else {
+        guard let superview else {
             return  self
         }
         return superview.topParentViewView
