@@ -772,7 +772,7 @@ extension EasyConstraints {
             case .height: height = heightDefault
             case .centerX: centerX = centerXDefault
             case .centerY: centerY = centerYDefault
-            @unknown default:
+            default:
                 return
             }
         }
@@ -793,7 +793,7 @@ private extension NSLayoutConstraint.Attribute {
         case .height: return "height"
         case .centerX: return "centerX"
         case .centerY: return "centerY"
-        @unknown default:
+        default:
             return "unknown"
         }
     }
@@ -1025,7 +1025,7 @@ private class ECConstraintInfo {
         case .height: return heightConstraint
         case .centerX: return centerXConstraint
         case .centerY: return centerYConstraint
-        @unknown default:
+        default:
             return nil
         }
     }
@@ -1042,7 +1042,7 @@ private class ECConstraintInfo {
         case .height: heightConstraint = value
         case .centerX: centerXConstraint = value
         case .centerY: centerYConstraint = value
-        @unknown default:
+        default:
             break
         }
     }
@@ -1059,7 +1059,7 @@ private class ECConstraintInfo {
         case .height: return heightDefault
         case .centerX: return centerXDefault
         case .centerY: return centerYDefault
-        @unknown default:
+        default:
             return nil
         }
     }
@@ -1077,7 +1077,7 @@ private class ECConstraintInfo {
         case .height: heightDefault = value
         case .centerX: centerXDefault = value
         case .centerY: centerYDefault = value
-        @unknown default:
+        default:
             break
         }
     }
