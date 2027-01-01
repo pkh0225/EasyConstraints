@@ -14,7 +14,13 @@ Storyboard / 코드로 잡아 둔 Auto Layout 제약을 `@IBOutlet` 없이 읽�
 - 코드로 제약을 잡는 **`ec.make()`** 플루언트 API
 - 우선순위 변경 **`ec.priority()`**, Safe Area / 서브뷰 배치 헬퍼
 
-![Sample](Images/Sample.png)
+<table>
+  <tr>
+    <td align="center"><img src="Images/demo-value.png" width="220" alt="제약 값 / 기본값 화면"><br>제약 값 / 기본값</td>
+    <td align="center"><img src="Images/demo-gone.png" width="220" alt="Gone 화면"><br>Gone</td>
+    <td align="center"><img src="Images/demo-subview.png" width="220" alt="서브뷰 배치 화면"><br>서브뷰 배치</td>
+  </tr>
+</table>
 
 예제 앱: [`Example-iOS`](Example-iOS) (`EasyConstraintTest.xcodeproj`)
 
@@ -233,8 +239,19 @@ Safe Area 앵커 단축: `safeTopAnchor`, `safeLeadingAnchor`, `safeBottomAnchor
 | **서브뷰 배치** | `addSubViewAutoLayout` 가로, 세로, 단일, insert |
 | **제약 제거** | `removeConstraint`, `removeSuperViewAllConstraints`, `removeAllConstraints` |
 | **Safe Area** | `addSubViewSafeArea`, Safe Area 앵커, `addSubWindowControlGuide` |
-| **Constraints Test** | Storyboard 제약을 `ec`로 실시간 변경 / Default 복원 / Gone |
-| **makeLayout Test** | `addSubViewAutoLayout`, `ec.make()` 등 코드 레이아웃 |
+
+<table>
+  <tr>
+    <td align="center"><img src="Images/demo-list.png" width="220" alt="예제 목록 화면"><br>예제 목록</td>
+    <td align="center"><img src="Images/demo-anchor.png" width="220" alt="make() 앵커 화면"><br>make() 앵커</td>
+    <td align="center"><img src="Images/demo-ratio.png" width="220" alt="비율 화면"><br>비율</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Images/demo-priority.png" width="220" alt="우선순위 화면"><br>우선순위</td>
+    <td align="center"><img src="Images/demo-remove.png" width="220" alt="제약 제거 화면"><br>제약 제거</td>
+    <td align="center"><img src="Images/demo-safearea.png" width="220" alt="Safe Area 화면"><br>Safe Area</td>
+  </tr>
+</table>
 
 ```
 Example-iOS/EasyConstraintTest.xcodeproj
