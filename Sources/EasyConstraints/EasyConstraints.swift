@@ -299,7 +299,8 @@ public class EasyConstraints {
     }
 
     // MARK: - main function
-    private func setConstraint(_ layoutAttribute: NSLayoutConstraint.Attribute, _ value: CGFloat) {
+    /// constant를 부호 변환 없이 그대로 설정한다.
+    func setConstraint(_ layoutAttribute: NSLayoutConstraint.Attribute, _ value: CGFloat) {
         guard let view = self.view else { return }
         guard self.getLayoutConstraint(layoutAttribute)?.constant != value else { return }
         self.getLayoutConstraint(layoutAttribute)?.constant = value
@@ -332,6 +333,17 @@ public class EasyConstraints {
 
         result += view.constraints
 
+        return result
+    }
+
+    /// 뷰에 걸린 제약은 자신 또는 상위 뷰에만 있으므로 상위 뷰만 확인한다.
+    private func getAncestorConstraints(_ view: UIView) -> [NSLayoutConstraint] {
+        var result = [NSLayoutConstraint]()
+        var ancestor = view.superview
+        while let current = ancestor {
+            result += current.constraints
+            ancestor = current.superview
+        }
         return result
     }
 
@@ -416,6 +428,10 @@ public class EasyConstraints {
                 else {
                     subFuc(constraint: constraint, f: .right, s: .left)
                 }
+            case .firstBaseline:
+                subFuc(constraint: constraint, f: .firstBaseline, s: .lastBaseline)
+            case .lastBaseline:
+                subFuc(constraint: constraint, f: .lastBaseline, s: .firstBaseline)
             default:
                 assertionFailure("not supput \(layoutAttribute)")
             }
@@ -444,7 +460,7 @@ public class EasyConstraints {
             }
 
             if resultConstraints.isEmpty {
-                constraints = self.getContraints(view.topParentViewView, checkSub: true)
+                constraints = self.getAncestorConstraints(view)
                 resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
             }
         }
@@ -460,7 +476,7 @@ public class EasyConstraints {
             }
 
             if resultConstraints.isEmpty {
-                constraints = self.getContraints(view.topParentViewView, checkSub: true)
+                constraints = self.getAncestorConstraints(view)
                 resultConstraints += self.getAttributeConstrains(constraints: constraints, layoutAttribute: layoutAttribute)
             }
         }
@@ -471,13 +487,18 @@ public class EasyConstraints {
     @discardableResult
     public func getLayoutConstraint(_ layoutAttribute: NSLayoutConstraint.Attribute, errorCheck: Bool = true) -> NSLayoutConstraint? {
         guard let view = self.view else { return nil }
-        if let value: NSLayoutConstraint = constraintInfo.getConstraint(layoutAttribute) {
-            return value
+        let cached = constraintInfo.getConstraint(layoutAttribute)
+        if let cached, cached.isActive {
+            return cached
         }
 
         let constraintsTemp: [NSLayoutConstraint] = getLayoutAllConstraints(layoutAttribute)
 
         if constraintsTemp.isEmpty {
+            // 대신할 제약이 없으면 비활성화된 기존 제약을 돌려준다. (나중에 다시 활성화될 수 있음)
+            if let cached {
+                return cached
+            }
             if errorCheck {
                 assertionFailure("""
 
@@ -498,7 +519,8 @@ public class EasyConstraints {
         let result: NSLayoutConstraint? = constraintsSort.first
         if let result {
             constraintInfo.setConstraint(layoutAttribute, value: result)
-            constraintInfo.setDefaultValue(layoutAttribute, value: result.constant)
+            // 제약이 교체되었으면 새 제약의 값을 기본값으로 삼는다.
+            constraintInfo.setDefaultValue(layoutAttribute, value: result.constant, isReplaced: cached != nil && cached !== result)
         }
 
         return result
@@ -555,7 +577,8 @@ public class EasyConstraints {
             getHeightRatioConstraint()?.isActive = false
 
             if let heightConstraint = getLayoutConstraint(.height, errorCheck: false),
-               heightConstraint.secondItem == nil {
+               heightConstraint.secondItem == nil,
+               heightConstraint !== constraintInfo.heightRatioZeroConstraint {
                 if constraintInfo.heightRatioPreviousHeightConstant == nil {
                     constraintInfo.heightRatioPreviousHeightConstant = heightConstraint.constant
                 }
@@ -668,7 +691,8 @@ public class EasyConstraints {
             getWidthRatioConstraint()?.isActive = false
 
             if let widthConstraint = getLayoutConstraint(.width, errorCheck: false),
-               widthConstraint.secondItem == nil {
+               widthConstraint.secondItem == nil,
+               widthConstraint !== constraintInfo.widthRatioZeroConstraint {
                 if constraintInfo.widthRatioPreviousWidthConstant == nil {
                     constraintInfo.widthRatioPreviousWidthConstant = widthConstraint.constant
                 }
@@ -793,6 +817,8 @@ private extension NSLayoutConstraint.Attribute {
         case .height: return "height"
         case .centerX: return "centerX"
         case .centerY: return "centerY"
+        case .firstBaseline: return "firstBaseline"
+        case .lastBaseline: return "lastBaseline"
         default:
             return "unknown"
         }
@@ -802,21 +828,6 @@ private extension NSLayoutConstraint.Attribute {
 @MainActor
 private class ECConstraintInfo {
     weak var easyConstraints: EasyConstraints?
-
-    // check
-    private var isLeftConstraint: Bool?
-    private var isRightConstraint: Bool?
-    private var isTopConstraint: Bool?
-    private var isBottomConstraint: Bool?
-
-    private var isLeadingConstraint: Bool?
-    private var isTrailingConstraint: Bool?
-
-    private var isWidthConstraint: Bool?
-    private var isHeightConstraint: Bool?
-
-    private var isCenterXConstraint: Bool?
-    private var isCenterYConstraint: Bool?
 
     // constraint
     private var leftConstraint: NSLayoutConstraint?
@@ -866,151 +877,13 @@ private class ECConstraintInfo {
         self.easyConstraints = easyConstraints
     }
 
+    /// 활성화된 제약이 있는지 확인한다. 제약은 나중에 추가되거나 제거될 수 있어 결과를 캐시하지 않는다.
     func checkConstraints(_ attribute: NSLayoutConstraint.Attribute) -> Bool {
-        switch attribute {
-        case .left:
-            if let value = isLeftConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isLeftConstraint = true
-                    return true
-                }
-                else {
-                    isLeftConstraint = false
-                    return false
-                }
-            }
-        case .right:
-            if let value = isRightConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isRightConstraint = true
-                    return true
-                }
-                else {
-                    isRightConstraint = false
-                    return false
-                }
-            }
-        case .top:
-            if let value = isTopConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isTopConstraint = true
-                    return true
-                }
-                else {
-                    isTopConstraint = false
-                    return false
-                }
-            }
-        case .bottom:
-            if let value = isBottomConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isBottomConstraint = true
-                    return true
-                }
-                else {
-                    isBottomConstraint = false
-                    return false
-                }
-            }
-        case .leading:
-            if let value = isLeadingConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isLeadingConstraint = true
-                    return true
-                }
-                else {
-                    isLeadingConstraint = false
-                    return false
-                }
-            }
-        case .trailing:
-            if let value = isTrailingConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isTrailingConstraint = true
-                    return true
-                }
-                else {
-                    isTrailingConstraint = false
-                    return false
-                }
-            }
-        case .width:
-            if let value = isWidthConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isWidthConstraint = true
-                    return true
-                }
-                else {
-                    isWidthConstraint = false
-                    return false
-                }
-            }
-        case .height:
-            if let value = isHeightConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isHeightConstraint = true
-                    return true
-                }
-                else {
-                    isHeightConstraint = false
-                    return false
-                }
-            }
-        case .centerX:
-            if let value = isCenterXConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isCenterXConstraint = true
-                    return true
-                }
-                else {
-                    isCenterXConstraint = false
-                    return false
-                }
-            }
-        case .centerY:
-            if let value = isCenterYConstraint {
-                return value
-            }
-            else {
-                if easyConstraints?.getLayoutConstraint(attribute, errorCheck: false) != nil {
-                    isCenterYConstraint = true
-                    return true
-                }
-                else {
-                    isCenterYConstraint = false
-                    return false
-                }
-            }
-        default:
-            return false
-        }
+        guard let easyConstraints else { return false }
+        guard let constraint = easyConstraints.getLayoutConstraint(attribute, errorCheck: false), constraint.isActive else { return false }
+        // gone이 임시로 만든 크기 제약은 뷰의 제약으로 보지 않는다.
+        let goneInfo = easyConstraints.goneInfo
+        return constraint !== goneInfo.widthEmptyConstraint && constraint !== goneInfo.heightEmptyConstraint
     }
 
     func getConstraint(_ attribute: NSLayoutConstraint.Attribute) -> NSLayoutConstraint? {
@@ -1064,8 +937,8 @@ private class ECConstraintInfo {
         }
     }
 
-    func setDefaultValue(_ attribute: NSLayoutConstraint.Attribute, value: CGFloat) {
-        guard getPrivateDefaultValue(attribute) == nil else { return }
+    func setDefaultValue(_ attribute: NSLayoutConstraint.Attribute, value: CGFloat, isReplaced: Bool) {
+        guard isReplaced || getPrivateDefaultValue(attribute) == nil else { return }
         switch attribute {
         case .left: leftDefault = value
         case .right: rightDefault = value

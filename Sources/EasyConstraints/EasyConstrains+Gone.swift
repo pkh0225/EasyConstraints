@@ -45,6 +45,8 @@ extension EasyConstraints {
         var leadingGoneValue: CGFloat?
         var bottomGoneValue: CGFloat?
         var trailingGoneValue: CGFloat?
+        /// 현재 접혀 있는 속성. 이미 접힌 상태의 0과 원래 값 0을 구분한다.
+        var collapsed: GoneType = []
     }
 
     // MARK: - GONE
@@ -127,10 +129,7 @@ extension EasyConstraints {
 
         if type.contains(.width) {
             if isWidth {
-                if width != 0 {
-                    self.goneInfo.widthGoneValue = width
-                }
-                width = 0
+                collapse(.width, .width, \.widthGoneValue)
             }
             else {
                 if let c = self.goneInfo.widthEmptyConstraint {
@@ -162,10 +161,7 @@ extension EasyConstraints {
         }
         if type.contains(.height) {
             if isHeight {
-                if height != 0 {
-                    self.goneInfo.heightGoneValue = height
-                }
-                height = 0
+                collapse(.height, .height, \.heightGoneValue)
             }
             else {
                 if let c = self.goneInfo.heightEmptyConstraint {
@@ -196,27 +192,23 @@ extension EasyConstraints {
             }
         }
         if type.contains(.leading) {
-            if isLeading, leading != 0 {
-                self.goneInfo.leadingGoneValue = leading
-                leading = 0
+            if isLeading {
+                collapse(.leading, .leading, \.leadingGoneValue)
             }
         }
         if type.contains(.trailing) {
-            if isTrailing, trailing != 0 {
-                self.goneInfo.trailingGoneValue = trailing
-                trailing = 0
+            if isTrailing {
+                collapse(.trailing, .trailing, \.trailingGoneValue)
             }
         }
         if type.contains(.top) {
-            if isTop, top != 0 {
-                self.goneInfo.topGoneValue = top
-                top = 0
+            if isTop {
+                collapse(.top, .top, \.topGoneValue)
             }
         }
         if type.contains(.bottom) {
-            if isBottom, bottom != 0 {
-                self.goneInfo.bottomGoneValue = bottom
-                bottom = 0
+            if isBottom {
+                collapse(.bottom, .bottom, \.bottomGoneValue)
             }
         }
 
@@ -236,12 +228,7 @@ extension EasyConstraints {
                 }
             }
             else if isWidth {
-                if let value = self.goneInfo.widthGoneValue {
-                    width = value
-                }
-                else {
-                    width = widthDefault
-                }
+                restore(.width, .width, \.widthGoneValue, default: widthDefault)
             }
         }
         if type.contains(.height) {
@@ -253,55 +240,56 @@ extension EasyConstraints {
                 }
             }
             else if isHeight {
-                if let value = self.goneInfo.heightGoneValue {
-                    height = value
-                }
-                else {
-                    height = heightDefault
-                }
+                restore(.height, .height, \.heightGoneValue, default: heightDefault)
             }
         }
         if type.contains(.leading) {
             if isLeading {
-                if let value = self.goneInfo.leadingGoneValue {
-                    leading = value
-                }
-                else {
-                    leading = leadingDefault
-                }
+                restore(.leading, .leading, \.leadingGoneValue, default: leadingDefault)
             }
         }
         if type.contains(.trailing) {
             if isTrailing {
-                if let value = self.goneInfo.trailingGoneValue {
-                    trailing = value
-                }
-                else {
-                    trailing = trailingDefault
-                }
+                restore(.trailing, .trailing, \.trailingGoneValue, default: trailingDefault)
             }
         }
         if type.contains(.top) {
             if isTop {
-                if let value = self.goneInfo.topGoneValue {
-                    top = value
-                }
-                else {
-                    top = topDefault
-                }
+                restore(.top, .top, \.topGoneValue, default: topDefault)
             }
         }
         if type.contains(.bottom) {
             if isBottom {
-                if let value = self.goneInfo.bottomGoneValue {
-                    bottom = value
-                }
-                else {
-                    bottom = bottomDefault
-                }
+                restore(.bottom, .bottom, \.bottomGoneValue, default: bottomDefault)
             }
         }
 
         view.setNeedsLayout()
+    }
+
+    /// constant를 저장하고 0으로 만든다.
+    private func collapse(
+        _ type: GoneType,
+        _ attribute: NSLayoutConstraint.Attribute,
+        _ savedValue: ReferenceWritableKeyPath<GoneInfo, CGFloat?>
+    ) {
+        guard let constant = getLayoutConstraint(attribute)?.constant else { return }
+        // 연속으로 gone을 호출했을 때 접힌 값 0으로 덮어쓰지 않는다.
+        if constant != 0 || !goneInfo.collapsed.contains(type) {
+            goneInfo[keyPath: savedValue] = constant
+        }
+        goneInfo.collapsed.insert(type)
+        setConstraint(attribute, 0)
+    }
+
+    /// 저장한 constant로 되돌린다. setter는 부호를 바꿀 수 있어 constant를 직접 설정한다.
+    private func restore(
+        _ type: GoneType,
+        _ attribute: NSLayoutConstraint.Attribute,
+        _ savedValue: ReferenceWritableKeyPath<GoneInfo, CGFloat?>,
+        default defaultValue: CGFloat
+    ) {
+        goneInfo.collapsed.remove(type)
+        setConstraint(attribute, goneInfo[keyPath: savedValue] ?? defaultValue)
     }
 }

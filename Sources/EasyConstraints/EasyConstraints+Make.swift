@@ -18,12 +18,13 @@ extension EasyConstraints {
             self.ec?.view?.translatesAutoresizingMaskIntoConstraints = false
         }
 
+        /// 대상 뷰의 안쪽으로 insets만큼 띄워 4면을 고정한다.
         @discardableResult
         public func edge(_ view: UIView, _ insets: UIEdgeInsets = .zero) -> Self {
             leading(view.leadingAnchor, insets.left)
-            trailing(view.trailingAnchor, insets.right)
+            trailing(view.trailingAnchor, -insets.right)
             top(view.topAnchor, insets.top)
-            bottom(view.bottomAnchor, insets.bottom)
+            bottom(view.bottomAnchor, -insets.bottom)
             return self
         }
 

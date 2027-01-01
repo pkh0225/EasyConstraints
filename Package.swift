@@ -28,6 +28,10 @@ let package = Package(
             exclude: [],     // 제외할 파일이나 디렉토리 설정
             resources: [],   // 리소스 파일 추가 시 필요
             swiftSettings: [] // Swift 관련 추가 설정),
+        ),
+        .testTarget(
+            name: "EasyConstraintsTests",
+            dependencies: ["EasyConstraints"]
         )
     ]
 )

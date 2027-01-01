@@ -59,6 +59,27 @@ view.ec.resetValue(.top, .trailing, .width, .height)
 지원 속성: `left`, `right`, `leading`, `trailing`, `top`, `bottom`, `width`, `height`, `centerX`, `centerY`  
 존재 여부: `isLeading`, `isWidth`, … (`is` + Attribute)
 
+#### 부호 규칙 (`trailing` / `right` / `bottom`)
+
+`make()`로 만든 `trailing`, `right`, `bottom`은 읽을 때와 쓸 때의 부호가 다릅니다. **의도된 동작입니다.**
+
+- **쓰기**: 안쪽 여백을 양수로 넣습니다. 내부에서 부호를 바꿔 constant에 적용합니다.
+- **읽기 / Default**: 제약의 constant를 그대로 돌려줍니다.
+- **`resetValue`**: Default 값을 쓰기와 같은 규칙으로 적용하므로 **부호가 바뀝니다.**
+
+```swift
+child.ec.make().trailing(parent.trailingAnchor, -10)   // 안쪽 여백 10
+
+child.ec.trailing = 20            // constant = -20 (안쪽 여백 20)
+child.ec.trailing                 // -20
+child.ec.trailingDefault          // -10
+
+child.ec.resetValue(.trailing)    // constant = +10 (바깥쪽으로 10)
+child.ec.trailing = 10            // 처음 위치로 되돌리려면 여백을 양수로 지정
+```
+
+Storyboard가 만드는 `superview.trailing = view.trailing + 10` 방향의 제약은 부호가 바뀌지 않아 `resetValue`로 처음 위치에 돌아갑니다. `gone`을 해제할 때는 제약 방향과 관계없이 원래 위치로 복원됩니다.
+
 ### 코드로 제약 생성 — `ec.make()`
 
 `ec.make()`는 코드에서 Auto Layout 제약을 체이닝으로 생성합니다.  
@@ -89,11 +110,11 @@ child.ec.make().edge(parent, UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8))
 ```swift
 view.ec.make()
     .leading(other.leadingAnchor, 16)
-    .trailing(other.trailingAnchor, 16)
+    .trailing(other.trailingAnchor, -16)  // 안쪽 여백은 음수
     .left(other.leftAnchor)
     .right(other.rightAnchor)
     .top(other.bottomAnchor, 12)          // other 아래에 배치
-    .bottom(parent.safeBottomAnchor, 20)
+    .bottom(parent.safeBottomAnchor, -20)
     .centerX(parent.centerXAnchor)
     .centerY(parent.centerYAnchor, -40)
     .firstBaseline(label.firstBaselineAnchor)
@@ -138,7 +159,7 @@ view.ec.make()
     .width(44, .greaterThanOrEqual)
     .height(44, .greaterThanOrEqual)
     .leading(parent.leadingAnchor, 16, .greaterThanOrEqual)
-    .trailing(parent.trailingAnchor, 16, .lessThanOrEqual)
+    .trailing(parent.trailingAnchor, -16, .lessThanOrEqual)
 ```
 
 #### 지원 API 요약
@@ -204,6 +225,14 @@ Safe Area 앵커 단축: `safeTopAnchor`, `safeLeadingAnchor`, `safeBottomAnchor
 
 | 화면 | 설명 |
 |------|------|
+| **제약 값 / 기본값** | 값 변경, Default 확인, `resetValue` |
+| **make() 앵커** | edge, center, 이웃 뷰, baseline, relation |
+| **비율** | `heightRatio` / `widthRatio` 변경, 접기와 펼치기 |
+| **Gone** | `GoneType`별 `gone` / `goneRemove` |
+| **우선순위** | 충돌하는 두 제약의 `priority()` 비교 |
+| **서브뷰 배치** | `addSubViewAutoLayout` 가로, 세로, 단일, insert |
+| **제약 제거** | `removeConstraint`, `removeSuperViewAllConstraints`, `removeAllConstraints` |
+| **Safe Area** | `addSubViewSafeArea`, Safe Area 앵커, `addSubWindowControlGuide` |
 | **Constraints Test** | Storyboard 제약을 `ec`로 실시간 변경 / Default 복원 / Gone |
 | **makeLayout Test** | `addSubViewAutoLayout`, `ec.make()` 등 코드 레이아웃 |
 
@@ -212,6 +241,15 @@ Example-iOS/EasyConstraintTest.xcodeproj
 ```
 
 Xcode에서 열고 시뮬레이터로 실행하면 됩니다. 패키지는 로컬 `EasyConstraints`를 참조합니다.
+
+## 테스트
+
+기능별 단위 테스트는 [`Tests/EasyConstraintsTests`](Tests/EasyConstraintsTests)에 있으며 Swift Testing을 사용합니다. 실행하려면 Xcode 16 이상이 필요합니다.  
+Xcode에서 `Package.swift`를 열고 iOS 시뮬레이터를 선택한 뒤 **⌘U**를 누르거나, 터미널에서 실행합니다.
+
+```bash
+xcodebuild test -scheme EasyConstraints -destination 'platform=iOS Simulator,name=iPhone 17'
+```
 
 ## 요구 사항
 
